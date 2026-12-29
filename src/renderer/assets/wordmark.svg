@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 90">
+  <!-- The Streamline logo. Impact ships with macOS. Flat, in the accent color of the buttons. -->
+  <defs>
+    <!-- A very fine bevel on the edges. -->
+    <filter id="bevel" x="-3%" y="-8%" width="106%" height="116%" color-interpolation-filters="sRGB">
+      <feOffset in="SourceAlpha" dy="1.1" result="lowered"/>
+      <feComposite in="SourceAlpha" in2="lowered" operator="out" result="topEdge"/>
+      <feFlood flood-color="#fff" flood-opacity="0.4"/>
+      <feComposite in2="topEdge" operator="in" result="light"/>
+      <feOffset in="SourceAlpha" dy="-1.1" result="raised"/>
+      <feComposite in="SourceAlpha" in2="raised" operator="out" result="bottomEdge"/>
+      <feFlood flood-color="#6d0a3c" flood-opacity="0.3"/>
+      <feComposite in2="bottomEdge" operator="in" result="shade"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="light"/>
+        <feMergeNode in="shade"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <text x="0" y="83" font-family="Impact" font-size="100" textLength="455" fill="#f0479e" filter="url(#bevel)">Streamline</text>
+</svg>

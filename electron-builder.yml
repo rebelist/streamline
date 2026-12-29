@@ -1,0 +1,44 @@
+appId: com.timidrebel.streamline
+productName: Streamline
+copyright: Copyright © 2025-2027 Timid Rebel
+
+directories:
+  buildResources: build
+  output: dist
+
+files:
+  - out/**
+  - package.json
+  - LICENSE
+
+# better-sqlite3 ships Node-API binaries that already work with Electron.
+npmRebuild: false
+asarUnpack:
+  - node_modules/better-sqlite3/**
+
+# Electron features the app never uses, switched off so nothing else can use them either.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+  # Re-seals the app after the switches are flipped; Apple silicon will not run it otherwise.
+  resetAdHocDarwinSignature: true
+
+mac:
+  category: public.app-category.developer-tools
+  # Ad-hoc signature: there is no Apple Developer account, so the app is not notarised.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
+dmg:
+  title: ${productName} ${version}

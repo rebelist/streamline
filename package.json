@@ -1,0 +1,74 @@
+{
+  "name": "streamline",
+  "productName": "Streamline",
+  "version": "2.0.0",
+  "description": "Desktop engineering metrics dashboard for Jira, GitLab and PagerDuty.",
+  "author": "Fran <contact@timidrebel.com>",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./out/main/index.js",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
+    "lint": "oxlint --type-aware",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "test:e2e": "npm run build && playwright test",
+    "docs:screenshots": "npm run build && STREAMLINE_SCREENSHOTS=1 playwright test manual-screenshots",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "icon": "electron scripts/make-icon.mjs",
+    "dist": "npm run check && npm run build && electron-builder --mac --publish never"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "date-holidays": "^3.40.1",
+    "luxon": "^3.7.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "echarts": "^6.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-grid-layout": "^3.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "better-sqlite3": false,
+    "electron-winstaller": false,
+    "fsevents": false
+  },
+  "overrides": {
+    "tar": "^8.2.3",
+    "app-builder-lib": {
+      "semver": "^7.8.6",
+      "minimatch": "^11.0.30"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.30"
+    }
+  }
+}

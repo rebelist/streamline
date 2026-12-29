@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 190" width="960" height="190" role="img" aria-label="Streamline user manual">
+  <defs>
+    <filter id="bevel" x="-3%" y="-8%" width="106%" height="116%" color-interpolation-filters="sRGB">
+      <feOffset in="SourceAlpha" dy="0.8" result="lowered"/>
+      <feComposite in="SourceAlpha" in2="lowered" operator="out" result="topEdge"/>
+      <feFlood flood-color="#fff" flood-opacity="0.4"/>
+      <feComposite in2="topEdge" operator="in" result="light"/>
+      <feOffset in="SourceAlpha" dy="-0.8" result="raised"/>
+      <feComposite in="SourceAlpha" in2="raised" operator="out" result="bottomEdge"/>
+      <feFlood flood-color="#6d0a3c" flood-opacity="0.3"/>
+      <feComposite in2="bottomEdge" operator="in" result="shade"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="light"/>
+        <feMergeNode in="shade"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="960" height="190" rx="18" fill="#131314"/>
+  <text x="480" y="98" text-anchor="middle" font-family="Impact, 'Arial Narrow Bold', 'Helvetica Neue', sans-serif" font-size="72" letter-spacing="1" fill="#f0479e" filter="url(#bevel)">Streamline</text>
+  <text x="480" y="138" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19" fill="#e9e7ea">User manual</text>
+  <rect x="420" y="160" width="56" height="5" rx="2.5" fill="#98e6ad"/>
+  <rect x="484" y="160" width="56" height="5" rx="2.5" fill="#ffc08a"/>
+</svg>

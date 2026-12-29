@@ -1,67 +1,79 @@
-name: Tests
+name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 permissions:
   contents: read
-  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check-diff:
-    runs-on: ubuntu-latest
-    outputs:
-      run-tests: ${{ steps.filter.outputs.code }}
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Check for changes
-        uses: dorny/paths-filter@v4
-        id: filter
-        with:
-          filters: |
-            code:
-              - 'src/**'
-              - 'tests/**'
-              - 'uv.lock'
-
   test:
-    needs: check-diff
-    if: needs.check-diff.outputs.run-tests == 'true'
-    runs-on: ubuntu-latest
-
+    runs-on: macos-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          python-version: '3.14'
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        run: |
-          uv venv
-          uv sync --dev
-
-      - name: Copy example config files if missing
-        run: |
-          cp -n .env.example .env || true
-          cp -n settings.ini.example settings.ini || true
-
-      - name: Run tests with coverage
-        run: |
-          uv run pytest --cov=src/rebelist/streamline --no-cov-on-fail --cov-report xml
-
-      - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v5
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install install-electron
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run coverage
+      - run: npm run test:e2e
+      - uses: codecov/codecov-action@v7
         with:
           report_type: coverage
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: rebelist/streamline
+
+  # Builds the installers for every merge to main and every version tag.
+  package:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check that the tag matches the version in package.json
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install electron-builder --mac --publish never
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Streamline-${{ github.sha }}
+          path: dist/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # A version tag also drafts a GitHub release with the installers attached, to be published by hand.
+  release:
+    needs: package
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Streamline-${{ github.sha }}
+          path: dist
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" dist/*.dmg --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME"
+          --draft --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

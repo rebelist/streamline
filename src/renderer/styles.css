@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --color-bg: #0e0e0f;
+  --color-surface: #161617;
+  --color-surface-2: #222224;
+  --color-line: #2e2e31;
+  --color-ink: #f4f4f5;
+  --color-muted: #a1a1a6;
+  /* A bright version of the logo's fuchsia, so that it stands out on charcoal. */
+  --color-accent: #f0479e;
+  --color-accent-soft: #f77cba;
+  /* What happened: went well, needs attention, is destructive. */
+  --color-success: #4ade80;
+  --color-warning: #fde047;
+  --color-danger: #f87171;
+  /* Which group a metric belongs to. See components/category.ts. */
+  --color-flow: #86efac;
+  --color-engineering: #fdba74;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+  accent-color: var(--color-accent);
+  user-select: none;
+}
+
+/* Otherwise macOS draws these in its own blue. */
+:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(240 71 158 / 0.35);
+}
+
+input,
+textarea,
+.selectable {
+  user-select: text;
+}
+
+/* The two soft glows behind the content. */
+.backdrop {
+  background-image:
+    radial-gradient(900px 480px at 85% -10%, rgb(240 71 158 / 0.07), transparent 70%),
+    radial-gradient(700px 420px at 10% 0%, rgb(255 255 255 / 0.035), transparent 70%);
+}
+
+/* The window has no title bar, so parts of the app act as one. */
+.window-drag {
+  -webkit-app-region: drag;
+}
+
+.window-drag :is(button, a, input, select, label) {
+  -webkit-app-region: no-drag;
+}
+
+/* Drag areas ignore stacking, so anything laid over the window has to switch them off underneath. */
+.covers-window {
+  -webkit-app-region: no-drag;
+}
+
+/* White text on the accent needs extra weight and a slight shadow to stay readable. */
+.on-accent {
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.card {
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1a1a1c 0%, #151516 100%);
+  box-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.9);
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: #101011;
+  color: var(--color-ink);
+  padding: 8px 11px;
+  outline: none;
+  transition: border-color 120ms;
+}
+
+.field:focus {
+  border-color: var(--color-accent);
+}
+
+.field::placeholder {
+  color: #6b6b70;
+}
+
+/* Dropdown lists are drawn by the page, so that they follow the app instead of the system menu. */
+select.field,
+select.field::picker(select) {
+  appearance: base-select;
+}
+
+select.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+}
+
+select.field::picker-icon {
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+select.field::picker(select) {
+  margin-top: 4px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  padding: 4px;
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.8);
+}
+
+select.field option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+  outline: none;
+}
+
+select.field option:hover,
+select.field option:focus-visible {
+  background: rgb(255 255 255 / 0.08);
+}
+
+select.field option:checked {
+  background: rgb(240 71 158 / 0.35);
+  font-weight: 600;
+}
+
+select.field option::checkmark {
+  order: 1;
+  color: var(--color-accent-soft);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: #3a3a3e;
+  background-clip: padding-box;
+}
+
+.react-grid-item.react-grid-placeholder {
+  border-radius: 18px;
+  background: var(--color-accent) !important;
+}
+
+.react-resizable-handle::after {
+  border-color: rgb(161 161 166 / 0.6) !important;
+}
