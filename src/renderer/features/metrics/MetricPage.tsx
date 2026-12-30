@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type MetricId, METRICS } from '../../../shared/metrics';
+import { followsTicketType, type MetricId, METRICS } from '../../../shared/metrics';
 import type { DateRange, Granularity, Team } from '../../../shared/schemas';
 import { useApp } from '../../app/context';
 import { CATEGORIES } from '../../components/category';
@@ -7,6 +7,7 @@ import { CategoryIcon } from '../../components/CategoryIcon';
 import { Chart } from '../../components/Chart';
 import { Icon } from '../../components/icons';
 import { RangeControls } from '../../components/RangeControls';
+import { TicketTypeSelect } from '../../components/TicketTypeSelect';
 import { Button, EmptyState, Notice } from '../../components/ui';
 import { resolveRange, today } from '../../lib/date-range';
 import { formatValue } from '../../lib/format';
@@ -38,7 +39,7 @@ interface MetricPageProps {
   team: Team;
   metric: MetricId;
   /** The view to start from. Changes made here are not saved to the dashboard. */
-  initial: { range: DateRange; granularity: Granularity };
+  initial: { range: DateRange; granularity: Granularity; ticketType: string | null };
   onOpen: (metric: MetricId) => void;
   onClose: () => void;
 }
@@ -48,11 +49,12 @@ export function MetricPage({ team, metric, initial, onOpen, onClose }: MetricPag
   const { state, dataVersion } = useApp();
   const [range, setRange] = useState(initial.range);
   const [granularity, setGranularity] = useState(initial.granularity);
+  const [ticketType, setTicketType] = useState(initial.ticketType);
   const [drill, setDrill] = useState<{ bucket: number | null } | null>(null);
   const page = useRef<HTMLDivElement>(null);
 
   const { from, to } = resolveRange(range, today(state.timeZone));
-  const query = { teamId: team.id, from, to, granularity, metrics: [metric] };
+  const query = { teamId: team.id, from, to, granularity, metrics: [metric], ticketType };
   const results = useRequest(
     () => window.streamline.queryMetrics(query),
     `metric:${dataVersion}:${JSON.stringify(query)}`,
@@ -100,6 +102,7 @@ export function MetricPage({ team, metric, initial, onOpen, onClose }: MetricPag
             onRange={setRange}
             onGranularity={setGranularity}
           />
+          {followsTicketType(metric) && <TicketTypeSelect team={team} value={ticketType} onChange={setTicketType} />}
         </div>
 
         {results.error && <Notice tone="error">{results.error}</Notice>}

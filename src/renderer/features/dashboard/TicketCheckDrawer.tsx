@@ -29,15 +29,16 @@ interface TicketCheckDrawerProps {
   team: Team;
   from: string;
   to: string;
+  ticketType: string | null;
   onClose: () => void;
 }
 
 /** Tickets whose history can distort the numbers, to talk about rather than to correct silently. */
-export function TicketCheckDrawer({ team, from, to, onClose }: TicketCheckDrawerProps) {
+export function TicketCheckDrawer({ team, from, to, ticketType, onClose }: TicketCheckDrawerProps) {
   const { state, dataVersion } = useApp();
   const checks = useRequest(
-    () => window.streamline.checkTickets({ teamId: team.id, from, to }),
-    `checks:${team.id}:${from}:${to}:${dataVersion}`,
+    () => window.streamline.checkTickets({ teamId: team.id, from, to, ticketType }),
+    `checks:${team.id}:${from}:${to}:${ticketType}:${dataVersion}`,
   );
 
   const content = (check: TicketCheck) => (

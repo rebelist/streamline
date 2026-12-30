@@ -77,6 +77,30 @@ describe('demo mode', () => {
     expect(new Set(checks.map((check) => check.kind))).toEqual(new Set(['instant', 'codeFirst', 'sentBack', 'reopened']));
   });
 
+  it('narrows the ticket metrics to one type, and leaves the others alone', async () => {
+    await controller.setDemoMode(true);
+    const teamId = (await controller.getState()).teams[0]!.id;
+    const metrics: MetricsQuery['metrics'] = ['throughput', 'reworkRate', 'escapedDefects', 'deploymentFrequency'];
+    const headlines = async (ticketType: string | null) =>
+      (await controller.queryMetrics(query(teamId, { metrics, ticketType }))).map((result) =>
+        result.status === 'ok' ? result.headline : null,
+      );
+
+    const [all, bugs, stories] = [await headlines(null), await headlines('Bug'), await headlines('User Story')];
+
+    expect(bugs[0]).toBeGreaterThan(0);
+    expect((bugs[0] ?? 0) + (stories[0] ?? 0)).toBeLessThanOrEqual(all[0] ?? 0);
+    // Every finished bug is rework.
+    expect(bugs[1]).toBe(100);
+    expect(bugs.slice(2)).toEqual(all.slice(2));
+    expect(stories.slice(2)).toEqual(all.slice(2));
+
+    const range = { teamId, from: '2026-01-01', to: '2026-12-28' };
+    const checks = await controller.checkTickets(range);
+    const bugChecks = await controller.checkTickets({ ...range, ticketType: 'Bug' });
+    expect(bugChecks.length).toBeLessThan(checks.length);
+  });
+
   it('lists sprints by name, newest first, with their tickets', async () => {
     await controller.setDemoMode(true);
     const teamId = (await controller.getState()).teams[0]!.id;
@@ -272,5 +296,123 @@ describe('request validation', () => {
       error: 'Request refused.',
     });
     expect(await getState({ senderFrame: { url: 'app://trusted' } })).toMatchObject({ ok: true });
+  });
+});
+
+describe('settings', () => {
+  const saveTeam = (name: string) => controller.saveTeam({ config: defaultTeamConfig(name) });
+
+  it('explains what is wrong with a connection', async () => {
+    const input = { source: 'jira' as const, baseUrl: services.url };
+
+    await expect(controller.saveConnection(input)).rejects.toThrow('Enter an API token');
+    const untested = await controller.testConnection(input);
+    expect(untested.ok).toBe(false);
+    expect(untested.message).toContain('enter the API token again');
+
+    await controller.saveConnection({ ...input, token: GOOD_TOKEN });
+    // The token can be left out when the server stays the same.
+    await expect(controller.saveConnection(input)).resolves.toMatchObject({ hasToken: true });
+    await controller.removeConnection('jira');
+    await expect(controller.testConnection({ ...input, token: 'expired' })).resolves.toMatchObject({ ok: false });
+  });
+
+  it('keeps team names apart and can delete a team', async () => {
+    const team = await saveTeam('Rocket');
+
+    await expect(saveTeam('rocket')).rejects.toThrow('already exists');
+    await controller.deleteTeam(team.id);
+
+    expect((await controller.getState()).teams).toEqual([]);
+  });
+
+  it('remembers a dashboard per team', async () => {
+    const team = await saveTeam('Rocket');
+    const initial = await controller.getDashboard(team.id);
+
+    await controller.saveDashboard(team.id, { ...initial, widgets: [] });
+
+    expect((await controller.getDashboard(team.id)).widgets).toEqual([]);
+    await expect(controller.getDashboard(team.id + 1)).rejects.toThrow();
+  });
+
+  it('can forget everything', async () => {
+    await saveTeam('Rocket');
+
+    await controller.resetData(true);
+
+    expect((await controller.getState()).teams).toEqual([]);
+  });
+
+  it('says what a team still needs before a metric can be shown', async () => {
+    const message = async (teamId: number) => {
+      const results = await controller.queryMetrics(
+        query(teamId, { metrics: ['cycleTime', 'deploymentFrequency', 'recoveryTime'] }),
+      );
+      return results.map((result) => (result.status === 'unavailable' ? result.message : result.status));
+    };
+    const team = await saveTeam('Rocket');
+    for (const source of ['jira', 'gitlab', 'pagerduty'] as const) {
+      await controller.saveConnection({ source, baseUrl: services.url, token: GOOD_TOKEN });
+    }
+
+    expect(await message(team.id)).toEqual([
+      'Set a Jira project for this team in Settings.',
+      'Add GitLab projects to this team in Settings.',
+      'Add PagerDuty services to this team in Settings.',
+    ]);
+  });
+
+  it('asks for a sync when a detail was never read', async () => {
+    for (const source of ['gitlab', 'pagerduty'] as const) {
+      await controller.saveConnection({ source, baseUrl: services.url, token: GOOD_TOKEN });
+    }
+    const config = defaultTeamConfig('Rocket');
+    config.gitlab.projects = ['group/api'];
+    config.pagerDuty.serviceIds = ['PSVC1'];
+    config.pagerDuty.incidents = 'prioritized';
+    const team = await controller.saveTeam({ config });
+    services.failNext('/commits', 500);
+    (services.data.incidents[0] as Record<string, unknown>)['priority'] = null;
+    await controller.sync(team.id);
+
+    const results = await controller.queryMetrics(
+      query(team.id, { metrics: ['changeLeadTime', 'mergeRequestSize', 'recoveryTime'] }),
+    );
+
+    expect(results.map((result) => (result.status === 'unavailable' ? result.message : result.status))).toEqual([
+      'Run a sync to read commit dates from GitLab.',
+      'Run a sync to read change sizes from GitLab.',
+      'No stored incident has a priority. Run a sync, or count every incident in the team settings.',
+    ]);
+  });
+
+  it('drops only the GitLab data an edit made wrong', async () => {
+    await controller.saveConnection({ source: 'gitlab', baseUrl: services.url, token: GOOD_TOKEN });
+    const config = defaultTeamConfig('Rocket');
+    config.gitlab.projects = ['group/api'];
+    const { id } = await controller.saveTeam({ config });
+    await controller.sync();
+    services.requests.length = 0;
+
+    await controller.saveTeam({ id, config: { ...config, gitlab: { ...config.gitlab, ignoredReviewers: ['grace'] } } });
+    await controller.sync();
+    expect(services.requestsTo('/notes').length).toBeGreaterThan(0);
+
+    await controller.saveTeam({ id, config: { ...config, gitlab: { ...config.gitlab, projects: [] } } });
+    const report = await controller.sync();
+    expect(report.results.map((result) => result.message)).toContain('No GitLab projects are set for this team.');
+  });
+
+  it('will not change settings while a sync runs, or connect in demo mode', async () => {
+    await saveTeam('Rocket');
+    const running = controller.sync();
+    await expect(controller.resetData(false)).rejects.toThrow('A sync is running');
+    const report = await running;
+    expect(report.results.map((result) => result.status)).toEqual(['skipped', 'skipped', 'skipped']);
+
+    await controller.setDemoMode(true);
+    await expect(controller.testConnection({ source: 'jira', baseUrl: services.url })).rejects.toThrow('demo mode');
+    await expect(controller.syncIfDue()).resolves.toBe(false);
   });
 });

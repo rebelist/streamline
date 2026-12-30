@@ -10,13 +10,15 @@ import { formatValue } from '../../lib/format';
 interface MetricWidgetProps {
   metric: MetricId;
   result: MetricResult | undefined;
+  /** A ticket type is chosen, but this metric cannot be narrowed by it. */
+  isUnfiltered: boolean;
   /** `bucket` is null for "everything in the selected period". */
   onDrill: (bucket: number | null) => void;
   onExpand: () => void;
   onRemove: () => void;
 }
 
-export function MetricWidget({ metric, result, onDrill, onExpand, onRemove }: MetricWidgetProps) {
+export function MetricWidget({ metric, result, isUnfiltered, onDrill, onExpand, onRemove }: MetricWidgetProps) {
   const { title, summary, axis, description, category } = METRICS[metric];
   // Zero is a real result for a percentage, such as no release having failed.
   const hasData =
@@ -72,7 +74,10 @@ export function MetricWidget({ metric, result, onDrill, onExpand, onRemove }: Me
           </Button>
         </div>
       </header>
-      <p className="mt-1 text-xs leading-4 text-muted">{summary}</p>
+      <p className="mt-1 text-xs leading-4 text-muted">
+        {summary}
+        {isUnfiltered && <span className="text-warning"> Not filtered by ticket type.</span>}
+      </p>
       {result?.status === 'ok' && (
         <dl className="mt-1 flex gap-4 text-[11px] text-muted">
           {result.secondary.map((item) => (

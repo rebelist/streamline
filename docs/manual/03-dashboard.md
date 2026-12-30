@@ -9,13 +9,28 @@
 | **1** | Team switcher |
 | **2** | Date range: two weeks to a year, or **Custom** for any two dates |
 | **3** | Group by day, week, month or sprint. **Automatic** picks what reads best |
-| **4** | [Check tickets](#check-tickets): tickets that may be distorting the numbers |
-| **5** | [Choose metrics](#choose-metrics) |
-| **6** | One card per metric, with the number for the selected dates |
-| **7** | One chart per metric |
+| **4** | [Ticket type](#filter-by-ticket-type): all types, or only one |
+| **5** | [Check tickets](#check-tickets): tickets that may be distorting the numbers |
+| **6** | [Choose metrics](#choose-metrics) |
+| **7** | One card per metric, with the number for the selected dates |
+| **8** | One chart per metric |
 
 The dot at the top right tells you about the data: **green** is up to date, **yellow** needs a look, **red** means the
 last action failed.
+
+## Filter by ticket type
+
+Pick a type, such as **Bug** or **User Story**, to see only those tickets. The list is the team’s **Issue types** from
+Settings. To offer another type there, add it in Settings and sync again.
+
+| Narrowed by the filter | Not narrowed |
+|---|---|
+| Lead Time, Cycle Time, Throughput, Work in Progress, Work Item Age, Time in Status, Rework Rate, Check tickets | Escaped Defects (always bugs), everything from GitLab and PagerDuty, and Sprints |
+
+Charts that are not narrowed say so. With **Bug** chosen, Rework Rate is always 100%, because every bug counts as rework.
+
+Sub-tasks are a type of their own in Jira. They are only counted if you add them to **Issue types**, and then each one
+counts as a ticket next to its parent, which raises Throughput. It is usually better to leave them out.
 
 ## Read a card
 

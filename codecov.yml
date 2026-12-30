@@ -1,0 +1,6 @@
+coverage:
+  status:
+    # Share of the changed lines that tests must run. A fixed floor: the default is the previous total.
+    patch:
+      default:
+        target: 90%

@@ -46,7 +46,7 @@ export function TeamForm({ team, onDone, onCancel }: { team: Team | null; onDone
         <TextField label="Board ID" {...bind('boardId')} placeholder="533" hint="Needed for sprints. It is in the board address: rapidView=533." />
         <TextField label="Team field" {...bind('teamField')} hint="The Jira field that names the team." />
         <TextField label="Team value" {...bind('teamValue')} placeholder="Rocket" hint="Leave empty to include the whole project." />
-        <TextField label="Issue types" {...bind('issueTypes')} />
+        <TextField label="Issue types" {...bind('issueTypes')} hint="Also the choices of the ticket type filter." />
         <TextField label="Bug types" {...bind('bugTypes')} hint="Counted as escaped defects." />
         <TextField label="In-progress statuses" {...bind('inProgressStatuses')} hint="Include review and testing statuses." />
         <TextField label="Done statuses" {...bind('doneStatuses')} />

@@ -7,10 +7,13 @@ import { Change } from './Change';
 export function KpiCard({
   metric,
   result,
+  isUnfiltered,
   onSelect,
 }: {
   metric: MetricId;
   result: MetricResult | undefined;
+  /** A ticket type is chosen, but this metric cannot be narrowed by it. */
+  isUnfiltered: boolean;
   onSelect: () => void;
 }) {
   const { title, category } = METRICS[metric];
@@ -33,6 +36,7 @@ export function KpiCard({
       <span className="truncate text-[11px]">
         {result?.status === 'ok' ? <Change result={result} /> : <span className="text-muted">Not available</span>}
       </span>
+      {isUnfiltered && <span className="text-[11px] text-warning">All ticket types</span>}
     </button>
   );
 }

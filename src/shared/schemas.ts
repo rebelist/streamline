@@ -93,8 +93,11 @@ export type Granularity = z.infer<typeof granularitySchema>;
 
 export const metricIdSchema = z.enum(METRIC_IDS);
 
+/** One of the team's issue types; empty means all of them. */
+const ticketTypeSchema = z.string().max(100).nullish();
+
 export const dateRangeQuerySchema = z
-  .object({ teamId: z.number().int().positive(), from: isoDateSchema, to: isoDateSchema })
+  .object({ teamId: z.number().int().positive(), from: isoDateSchema, to: isoDateSchema, ticketType: ticketTypeSchema })
   .refine((value) => value.from <= value.to, { message: 'The start date must not be after the end date' });
 export type DateRangeQuery = z.infer<typeof dateRangeQuerySchema>;
 
@@ -105,6 +108,7 @@ export const metricsQuerySchema = z
     to: isoDateSchema,
     granularity: granularitySchema,
     metrics: z.array(metricIdSchema).max(METRIC_IDS.length),
+    ticketType: ticketTypeSchema,
   })
   .refine((value) => value.from <= value.to, { message: 'The start date must not be after the end date' })
   .refine((value) => Number(value.to.slice(0, 4)) - Number(value.from.slice(0, 4)) <= 10, {
@@ -135,5 +139,6 @@ export const dashboardStateSchema = z.object({
     .refine((widgets) => new Set(widgets.map((w) => w.metric)).size === widgets.length, 'Duplicate widget'),
   range: rangeSchema,
   granularity: granularitySchema,
+  ticketType: ticketTypeSchema,
 });
 export type DashboardState = z.infer<typeof dashboardStateSchema>;

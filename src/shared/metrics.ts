@@ -186,3 +186,10 @@ export const METRICS: Record<MetricId, MetricDefinition> = {
 };
 
 export const SOURCE_NAMES: Record<SourceName, string> = { jira: 'Jira', gitlab: 'GitLab', pagerduty: 'PagerDuty' };
+
+/**
+ * Whether choosing a ticket type narrows the metric. Releases, merge requests and incidents have no ticket type, and
+ * Escaped Defects counts bugs by definition.
+ */
+export const followsTicketType = (id: MetricId): boolean =>
+  id !== 'escapedDefects' && METRICS[id].sources.every((source) => source === 'jira');

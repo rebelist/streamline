@@ -97,6 +97,7 @@ test('welcome, dashboard and sprints', async () => {
     page.getByLabel('Team', { exact: true }),
     button('2W'),
     page.getByLabel('Group by'),
+    page.getByLabel('Ticket type'),
     button('Check tickets'),
     button('Choose metrics'),
     page.getByTestId('kpi-cycleTime').locator('xpath=..'),

@@ -166,6 +166,29 @@ test('tickets with unusual histories are listed for the team to check', async ()
   await page.screenshot({ path: join(screens, 'check-tickets.png') });
 });
 
+test('a ticket type narrows the ticket metrics, says which ignore it, and is remembered', async () => {
+  await openDemo();
+  const throughput = page.getByTestId('kpi-throughput');
+  const all = await throughput.innerText();
+
+  await page.getByLabel('Ticket type').selectOption('Bug');
+  await expect(throughput).not.toHaveText(all);
+  await expect(page.getByRole('region', { name: 'Deployment Frequency', exact: true })).toContainText(
+    'Not filtered by ticket type',
+  );
+  const bugs = await throughput.innerText();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(screens, 'ticket-type.png') });
+
+  await app.close();
+  await launch();
+
+  await expect(page.getByLabel('Ticket type')).toHaveValue('Bug');
+  await expect(page.getByTestId('kpi-throughput')).toHaveText(bugs);
+  await page.getByLabel('Ticket type').selectOption('');
+  await expect(page.getByTestId('kpi-throughput')).toHaveText(all);
+});
+
 test('the chosen metrics are remembered after a restart', async () => {
   await openDemo();
   await page.getByRole('button', { name: 'Choose metrics' }).click();

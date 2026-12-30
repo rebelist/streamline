@@ -2,12 +2,13 @@ import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import { useState } from 'react';
 import GridLayout, { useContainerWidth } from 'react-grid-layout';
-import type { MetricId } from '../../../shared/metrics';
+import { followsTicketType, type MetricId } from '../../../shared/metrics';
 import type { DashboardState, Team } from '../../../shared/schemas';
 import { useApp } from '../../app/context';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { Icon } from '../../components/icons';
 import { RangeControls } from '../../components/RangeControls';
+import { chosenType, TicketTypeSelect } from '../../components/TicketTypeSelect';
 import { Button, EmptyState, Notice } from '../../components/ui';
 import { resolveRange, today } from '../../lib/date-range';
 import { errorMessage, useRequest } from '../../lib/useRequest';
@@ -39,7 +40,9 @@ function Dashboard({ team, initial }: { team: Team; initial: DashboardState }) {
 
   const { from, to } = resolveRange(dashboard.range, today(state.timeZone));
   const metrics = dashboard.widgets.map((widget) => widget.metric);
-  const query = { teamId: team.id, from, to, granularity: dashboard.granularity, metrics };
+  const ticketType = chosenType(team, dashboard.ticketType);
+  const query = { teamId: team.id, from, to, granularity: dashboard.granularity, metrics, ticketType };
+  const isUnfiltered = (metric: MetricId) => ticketType !== null && !followsTicketType(metric);
   const results = useRequest(
     () => window.streamline.queryMetrics(query),
     `metrics:${dataVersion}:${JSON.stringify({ ...query, metrics: [...metrics].sort() })}`,
@@ -59,8 +62,7 @@ function Dashboard({ team, initial }: { team: Team; initial: DashboardState }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto flex items-center gap-4">
+      <div className="flex items-center gap-4">
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <ul className="flex gap-3 text-xs text-muted" aria-label="Metric colors">
             {(['Flow', 'Engineering'] as const).map((category) => (
@@ -70,7 +72,8 @@ function Dashboard({ team, initial }: { team: Team; initial: DashboardState }) {
               </li>
             ))}
           </ul>
-        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
         <RangeControls
           range={dashboard.range}
           from={from}
@@ -79,12 +82,15 @@ function Dashboard({ team, initial }: { team: Team; initial: DashboardState }) {
           onRange={(range) => save({ ...dashboard, range })}
           onGranularity={(granularity) => save({ ...dashboard, granularity })}
         />
-        <Button onClick={() => setChecking(true)}>
-          <Icon name="alert" /> Check tickets
-        </Button>
-        <Button onClick={() => setPicking(true)}>
-          <Icon name="sliders" /> Choose metrics
-        </Button>
+        <TicketTypeSelect team={team} value={ticketType} onChange={(type) => save({ ...dashboard, ticketType: type })} />
+        <div className="ml-auto flex gap-3">
+          <Button onClick={() => setChecking(true)}>
+            <Icon name="alert" /> Check tickets
+          </Button>
+          <Button onClick={() => setPicking(true)}>
+            <Icon name="sliders" /> Choose metrics
+          </Button>
+        </div>
       </div>
 
       {results.error && <Notice tone="error">{results.error}</Notice>}
@@ -101,6 +107,7 @@ function Dashboard({ team, initial }: { team: Team; initial: DashboardState }) {
               key={metric}
               metric={metric}
               result={resultFor(metric)}
+              isUnfiltered={isUnfiltered(metric)}
               onSelect={() => setDrill({ metric, bucket: null })}
             />
           ))}
@@ -126,6 +133,7 @@ function Dashboard({ team, initial }: { team: Team; initial: DashboardState }) {
                 <MetricWidget
                   metric={metric}
                   result={resultFor(metric)}
+                  isUnfiltered={isUnfiltered(metric)}
                   onDrill={(bucket) => setDrill({ metric, bucket })}
                   onExpand={() => setOpened(metric)}
                   onRemove={() => toggle(metric)}
@@ -140,12 +148,12 @@ function Dashboard({ team, initial }: { team: Team; initial: DashboardState }) {
         <MetricPage
           team={team}
           metric={opened}
-          initial={{ range: dashboard.range, granularity: dashboard.granularity }}
+          initial={{ range: dashboard.range, granularity: dashboard.granularity, ticketType }}
           onOpen={setOpened}
           onClose={() => setOpened(null)}
         />
       )}
-      {isChecking && <TicketCheckDrawer team={team} from={from} to={to} onClose={() => setChecking(false)} />}
+      {isChecking && <TicketCheckDrawer team={team} from={from} to={to} ticketType={ticketType} onClose={() => setChecking(false)} />}
       {isPicking && <WidgetPicker selected={metrics} onToggle={toggle} onClose={() => setPicking(false)} />}
       {drill && drilled?.status === 'ok' && (
         <DrillDrawer result={drilled} bucket={drill.bucket} onClose={() => setDrill(null)} />

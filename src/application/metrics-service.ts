@@ -2,13 +2,18 @@ import { calculateMetric, type MetricContext } from '../domain/metrics';
 import { sprintCutoff } from '../domain/sprint-report';
 import { checkTickets } from '../domain/ticket-checks';
 import { calendarPeriods, previousInterval, rangeToInterval, resolveGranularity, sprintPeriods } from '../domain/periods';
-import { type MetricId, METRICS, type SourceName, SOURCE_NAMES } from '../shared/metrics';
+import { followsTicketType, type MetricId, METRICS, type SourceName, SOURCE_NAMES } from '../shared/metrics';
 import type { DateRangeQuery, MetricsQuery, Team } from '../shared/schemas';
 import type { MetricResult, TicketCheck } from '../shared/types';
 import { loadWorkContext, requireTeam, type WorkspaceDependencies } from './workspace';
 
 /** A range and the history setting count months from slightly different days. */
 const COVERAGE_TOLERANCE_MS = 2 * 86_400_000;
+
+/** The tickets of one type, or all of them. */
+function ofType<T extends { type: string }>(tickets: T[], type: string | null | undefined): T[] {
+  return type ? tickets.filter((ticket) => ticket.type.toLowerCase() === type.toLowerCase()) : tickets;
+}
 
 export class MetricsService {
   constructor(private readonly dependencies: WorkspaceDependencies) {}
@@ -60,6 +65,8 @@ export class MetricsService {
       pagerduty: context.incidents.length > 0,
     };
 
+    const chosen = ofType(tickets, query.ticketType);
+
     return query.metrics.map((id): MetricResult => {
       for (const source of METRICS[id].sources) {
         const message = this.missing(team, source, hasData[source]);
@@ -71,18 +78,19 @@ export class MetricsService {
       if (unread) {
         return { id, status: 'unavailable', message: unread };
       }
-      const data = calculateMetric(id, context);
+      const data = calculateMetric(id, followsTicketType(id) ? { ...context, tickets: chosen } : context);
       // A comparison with a period that was only partly downloaded would be badly wrong.
       return { id, status: 'ok', ...data, previous: this.covers(team, id, context.previous.start) ? data.previous : null };
     });
   }
 
   /** Tickets whose history would make the numbers misleading, so that the team can look at them. */
-  checkTickets({ teamId, from, to }: DateRangeQuery): TicketCheck[] {
+  checkTickets({ teamId, from, to, ticketType }: DateRangeQuery): TicketCheck[] {
     const { teams, delivery } = this.dependencies;
     const team = requireTeam(teams, teamId);
     const { general, tickets, calculator, ticketUrl } = loadWorkContext(this.dependencies, team);
-    return checkTickets({
+    // All tickets are read first, so that the usual waiting statuses are learnt from the whole team.
+    const checks = checkTickets({
       tickets,
       mergeRequests: delivery.listMergeRequests(team.id),
       workflow: team.jira,
@@ -90,6 +98,8 @@ export class MetricsService {
       calculator,
       ticketUrl,
     });
+    const keys = new Set(ofType(tickets, ticketType).map((ticket) => ticket.key));
+    return checks.filter((check) => keys.has(check.key));
   }
 
   /** Explains when a source has data but lacks a detail the metric needs. A zero would mislead there. */
